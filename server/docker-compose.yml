@@ -9,7 +9,7 @@ services:
       - .env
     restart: unless-stopped
     volumes:
-      - storage:/storage
+      - ./storage:/storage
 
 volumes:
   storage:
