@@ -221,6 +221,12 @@ app.post('/proxy/*', async (req, res) => {
         // Proxy the headers
         res.set(response.headers);
 
+        // An upstream abort mid-body would otherwise be an unhandled 'error' event and crash the server
+        response.data.on('error', error => {
+            if (res.headersSent) res.destroy();
+            else res.status(502).send(`Error reading from target server: ${error.message}`);
+        });
+
         // Proxy stream requests
         response.data.pipe(res);
 
@@ -231,6 +237,7 @@ app.post('/proxy/*', async (req, res) => {
     } catch (error) {
         if (error.response) {
             if (error.response.data.pipe !== undefined) {
+                error.response.data.on('error', () => res.destroy());
                 error.response.data.pipe(res.status(error.response.status));
             } else {
                 res.status(error.response.status).send(error.response.data);
